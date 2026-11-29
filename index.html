@@ -117,6 +117,7 @@
       margin-top: 10px;
       display: none;
       text-align: center;
+      font-weight: bold;
     }
   </style>
 </head>
@@ -138,8 +139,8 @@
       <div id="copyButtons"></div>
     </div>
 
-    <label for="melbetId">ID de tu cuenta Melbet</label>
-    <input type="tel" id="melbetId" placeholder="Ej: 845920145" inputmode="numeric">
+    <label for="melbetId">ID de tu cuenta Melbet (10 dígitos exactos)</label>
+    <input type="tel" id="melbetId" maxlength="10" placeholder="Ej: 1831069243" inputmode="numeric" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
 
     <label for="monto">Monto transferido</label>
     <input type="text" id="monto" placeholder="Ej: 12250 CUP / 30 USDT">
@@ -147,7 +148,7 @@
     <label for="ref">Últimos 4 dígitos de tu tarjeta o Hash / Titular</label>
     <input type="text" id="ref" placeholder="Ej: Terminación 4589 / Juan Pérez">
 
-    <div id="error" class="error">⚠️ Por favor completa tu ID de Melbet, el monto y la referencia.</div>
+    <div id="error" class="error"></div>
 
     <button type="button" class="submit-btn" onclick="enviarDeposito()">✅ YA REALICÉ EL PAGO</button>
   </div>
@@ -235,12 +236,19 @@
     }
 
     function enviarDeposito() {
-      const id = document.getElementById('melbetId').value.trim();
+      const id = document.getElementById('melbetId').value.replace(/\D/g, '');
       const monto = document.getElementById('monto').value.trim();
       const ref = document.getElementById('ref').value.trim();
       const errorDiv = document.getElementById('error');
 
-      if (!id || !monto || !ref) {
+      if (id.length !== 10) {
+        errorDiv.innerText = "⚠️ Revisa tu ID de Melbet: debe tener exactamente 10 números (sin letras).";
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      if (!monto || !ref) {
+        errorDiv.innerText = "⚠️ Por favor completa el monto transferido y la referencia.";
         errorDiv.style.display = 'block';
         return;
       }
