@@ -159,12 +159,17 @@
       window.Telegram.WebApp.expand();
     }
 
+    const params = new URLSearchParams(window.location.search);
+    const cupParam = (params.get('cup') || '').replace(/\D/g, '');
+    const cupLimpia = cupParam.length === 16 ? cupParam : "9205129979050029";
+    const cupFormateada = cupLimpia.replace(/(\d{4})(?=\d)/g, '$1-');
+
     const cuentas = {
       CUP: {
         titulo: "DATOS DE TRANSFERENCIA CUP:",
-        texto: "💳 <b>Tarjeta CUP:</b> 9205-1299-7905-0029<br>📱 <b>Móvil confirmar:</b> 55180312",
+        texto: "💳 <b>Tarjeta CUP:</b> " + cupFormateada + "<br>📱 <b>Móvil confirmar:</b> 55180312",
         botones: [
-          { label: "📋 COPIAR TARJETA CUP", valor: "9205129979050029" },
+          { label: "📋 COPIAR TARJETA CUP", valor: cupLimpia },
           { label: "📱 COPIAR MÓVIL CONFIRMAR", valor: "55180312" }
         ]
       },
@@ -254,8 +259,9 @@
       }
 
       errorDiv.style.display = 'none';
+      const infoTarjeta = metodoActual === "CUP" ? (" (" + cupFormateada + ")") : "";
       const mensajeFinal =
-        "Método: " + metodoActual +
+        "Método: " + metodoActual + infoTarjeta +
         "\nID Melbet: " + id +
         "\nMonto: " + monto +
         "\nRef/Titular: " + ref;
