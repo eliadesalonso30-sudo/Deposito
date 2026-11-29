@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Depósito Melbet</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #141414;
+      color: #ffffff;
+      padding: 16px;
+      margin: 0;
+    }
+    .card {
+      background-color: #1f1f1f;
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid #f5b800;
+    }
+    h2 {
+      margin: 0 0 14px 0;
+      color: #f5b800;
+      font-size: 19px;
+      text-align: center;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background-color: #2b2b2b;
+      color: #ddd;
+      border: 1px solid #444;
+      padding: 10px 4px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab.active {
+      background-color: #f5b800;
+      color: #000;
+      border-color: #f5b800;
+    }
+    .pay-box {
+      background-color: #121212;
+      border: 1px dashed #f5b800;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .pay-title {
+      font-size: 12px;
+      color: #f5b800;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    .pay-detail {
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-all;
+      color: #fff;
+    }
+    .copy-btn {
+      margin-top: 8px;
+      background-color: #333;
+      color: #f5b800;
+      border: 1px solid #f5b800;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: #ccc;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background-color: #121212;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    input:focus {
+      outline: none;
+      border-color: #f5b800;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 18px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background-color: #f5b800;
+      color: #000;
+      cursor: pointer;
+    }
+    .error {
+      color: #ff5252;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>💰 REALIZAR DEPÓSITO</h2>
+
+    <div class="tabs">
+      <button type="button" class="tab active" onclick="selectMetodo('CUP', this)">🇨🇺 CUP</button>
+      <button type="button" class="tab" onclick="selectMetodo('MLC', this)">💳 MLC</button>
+      <button type="button" class="tab" onclick="selectMetodo('USDT', this)">🪙 USDT</button>
+      <button type="button" class="tab" onclick="selectMetodo('ZELLE', this)">🇺🇸 Zelle</button>
+      <button type="button" class="tab" onclick="selectMetodo('SALDO', this)">📱 Saldo</button>
+    </div>
+
+    <div class="pay-box">
+      <div class="pay-title" id="payTitle"></div>
+      <div class="pay-detail" id="payDetail"></div>
+      <div id="copyButtons"></div>
+    </div>
+
+    <label for="melbetId">ID de tu cuenta Melbet</label>
+    <input type="tel" id="melbetId" placeholder="Ej: 845920145" inputmode="numeric">
+
+    <label for="monto">Monto transferido</label>
+    <input type="text" id="monto" placeholder="Ej: 12250 CUP / 30 USDT">
+
+    <label for="ref">Últimos 4 dígitos de tu tarjeta o Hash / Titular</label>
+    <input type="text" id="ref" placeholder="Ej: Terminación 4589 / Juan Pérez">
+
+    <div id="error" class="error">⚠️ Por favor completa tu ID de Melbet, el monto y la referencia.</div>
+
+    <button type="button" class="submit-btn" onclick="enviarDeposito()">✅ YA REALICÉ EL PAGO</button>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const cuentas = {
+      CUP: {
+        titulo: "DATOS DE TRANSFERENCIA CUP:",
+        texto: "💳 <b>Tarjeta CUP:</b> 9205-1299-7905-0029<br>📱 <b>Móvil confirmar:</b> 55180312",
+        botones: [
+          { label: "📋 COPIAR TARJETA CUP", valor: "9205129979050029" },
+          { label: "📱 COPIAR MÓVIL CONFIRMAR", valor: "55180312" }
+        ]
+      },
+      MLC: {
+        titulo: "DATOS DE TRANSFERENCIA MLC:",
+        texto: "💳 <b>Tarjeta MLC:</b> 9225-0699-9752-2979<br>📱 <b>Móvil confirmar:</b> 55180312",
+        botones: [
+          { label: "📋 COPIAR TARJETA MLC", valor: "9225069997522979" },
+          { label: "📱 COPIAR MÓVIL CONFIRMAR", valor: "55180312" }
+        ]
+      },
+      USDT: {
+        titulo: "DEPÓSITO CRIPTO (USDT):",
+        texto: "🔸 <b>Red BEP20 (BSC):</b><br>0x883a249fa77c1262202710a1a95bf4b1da2c4708<br><br>🔹 <b>Red TRC20 (TRON):</b><br>TD9E3wAtQpv3rzvAzHY6KUddxoJigPvaN2",
+        botones: [
+          { label: "📋 COPIAR WALLET BEP20", valor: "0x883a249fa77c1262202710a1a95bf4b1da2c4708" },
+          { label: "📋 COPIAR WALLET TRC20", valor: "TD9E3wAtQpv3rzvAzHY6KUddxoJigPvaN2" }
+        ]
+      },
+      ZELLE: {
+        titulo: "TRANSFERENCIA ZELLE (USD):",
+        texto: "🇺🇸 <b>Teléfono Zelle:</b> +1 (346) 551-8796",
+        botones: [
+          { label: "📋 COPIAR TELÉFONO ZELLE", valor: "+13465518796" }
+        ]
+      },
+      SALDO: {
+        titulo: "TRANSFERENCIA DE SALDO MÓVIL:",
+        texto: "📱 <b>Transferir saldo al:</b> 55180312",
+        botones: [
+          { label: "📋 COPIAR NÚMERO SALDO", valor: "55180312" }
+        ]
+      }
+    };
+
+    let metodoActual = "CUP";
+
+    function renderMetodo(metodo) {
+      document.getElementById('payTitle').innerText = cuentas[metodo].titulo;
+      document.getElementById('payDetail').innerHTML = cuentas[metodo].texto;
+      const btnContainer = document.getElementById('copyButtons');
+      btnContainer.innerHTML = "";
+      cuentas[metodo].botones.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.className = "copy-btn";
+        btn.innerText = b.label;
+        btn.onclick = function() {
+          copiarTexto(b.valor, btn, b.label);
+        };
+        btnContainer.appendChild(btn);
+      });
+    }
+
+    renderMetodo("CUP");
+
+    function selectMetodo(metodo, btn) {
+      metodoActual = metodo;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderMetodo(metodo);
+    }
+
+    function copiarTexto(valor, btn, textoOriginal) {
+      navigator.clipboard.writeText(valor).then(() => {
+        btn.innerText = "✅ ¡COPIADO AL PORTAPAPELES!";
+        setTimeout(() => { btn.innerText = textoOriginal; }, 2000);
+      });
+    }
+
+    function enviarDeposito() {
+      const id = document.getElementById('melbetId').value.trim();
+      const monto = document.getElementById('monto').value.trim();
+      const ref = document.getElementById('ref').value.trim();
+      const errorDiv = document.getElementById('error');
+
+      if (!id || !monto || !ref) {
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      errorDiv.style.display = 'none';
+      const mensajeFinal =
+        "Método: " + metodoActual +
+        "\nID Melbet: " + id +
+        "\nMonto: " + monto +
+        "\nRef/Titular: " + ref;
+
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.sendData(mensajeFinal);
+        setTimeout(function() { window.Telegram.WebApp.close(); }, 150);
+      } else if (window.TelegramWebviewProxy) {
+        window.TelegramWebviewProxy.postEvent('web_app_data_send', JSON.stringify({ data: mensajeFinal }));
+        window.TelegramWebviewProxy.postEvent('web_app_close', '');
+      }
+    }
+  </script>
+</body>
+</html>
