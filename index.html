@@ -20,10 +20,22 @@
       border: 1px solid #f5b800;
     }
     h2 {
-      margin: 0 0 14px 0;
+      margin: 0 0 10px 0;
       color: #f5b800;
       font-size: 19px;
       text-align: center;
+    }
+    .usd-badge {
+      background-color: #2b2400;
+      border: 1px solid #f5b800;
+      color: #f5b800;
+      text-align: center;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      display: none;
     }
     .tabs {
       display: grid;
@@ -65,6 +77,15 @@
       line-height: 1.5;
       word-break: break-all;
       color: #fff;
+    }
+    .exact-amount {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #333;
+      font-size: 15px;
+      color: #4ade80;
+      font-weight: bold;
+      display: none;
     }
     .copy-btn {
       margin-top: 8px;
@@ -124,6 +145,7 @@
 <body>
   <div class="card">
     <h2>💰 REALIZAR DEPÓSITO</h2>
+    <div id="usdBadge" class="usd-badge"></div>
 
     <div class="tabs">
       <button type="button" class="tab active" onclick="selectMetodo('CUP', this)">🇨🇺 CUP</button>
@@ -136,6 +158,7 @@
     <div class="pay-box">
       <div class="pay-title" id="payTitle"></div>
       <div class="pay-detail" id="payDetail"></div>
+      <div class="exact-amount" id="exactAmount"></div>
       <div id="copyButtons"></div>
     </div>
 
@@ -164,10 +187,27 @@
     const cupLimpia = cupParam.length === 16 ? cupParam : "9205129979050029";
     const cupFormateada = cupLimpia.replace(/(\d{4})(?=\d)/g, '$1-');
 
+    const usd = parseFloat((params.get('usd') || '').replace(',', '.')) || 0;
+    const tasas = {
+      CUP: parseFloat((params.get('tcup') || '').replace(',', '.')) || 0,
+      MLC: parseFloat((params.get('tmlc') || '').replace(',', '.')) || 0,
+      USDT: parseFloat((params.get('tusdt') || '').replace(',', '.')) || 0,
+      ZELLE: parseFloat((params.get('tzelle') || '').replace(',', '.')) || 0,
+      SALDO: parseFloat((params.get('tsaldo') || '').replace(',', '.')) || 0
+    };
+
+    if (usd > 0) {
+      const badge = document.getElementById('usdBadge');
+      badge.innerText = "💵 Recarga solicitada: " + usd + " USD";
+      badge.style.display = "block";
+    }
+
     const cuentas = {
       CUP: {
         titulo: "DATOS DE TRANSFERENCIA CUP:",
         texto: "💳 <b>Tarjeta CUP:</b> " + cupFormateada + "<br>📱 <b>Móvil confirmar:</b> 55180312",
+        moneda: "CUP",
+        decimales: 0,
         botones: [
           { label: "📋 COPIAR TARJETA CUP", valor: cupLimpia },
           { label: "📱 COPIAR MÓVIL CONFIRMAR", valor: "55180312" }
@@ -176,6 +216,8 @@
       MLC: {
         titulo: "DATOS DE TRANSFERENCIA MLC:",
         texto: "💳 <b>Tarjeta MLC:</b> 9225-0699-9752-2979<br>📱 <b>Móvil confirmar:</b> 55180312",
+        moneda: "MLC",
+        decimales: 2,
         botones: [
           { label: "📋 COPIAR TARJETA MLC", valor: "9225069997522979" },
           { label: "📱 COPIAR MÓVIL CONFIRMAR", valor: "55180312" }
@@ -184,6 +226,8 @@
       USDT: {
         titulo: "DEPÓSITO CRIPTO (USDT):",
         texto: "🔸 <b>Red BEP20 (BSC):</b><br>0x883a249fa77c1262202710a1a95bf4b1da2c4708<br><br>🔹 <b>Red TRC20 (TRON):</b><br>TD9E3wAtQpv3rzvAzHY6KUddxoJigPvaN2",
+        moneda: "USDT",
+        decimales: 2,
         botones: [
           { label: "📋 COPIAR WALLET BEP20", valor: "0x883a249fa77c1262202710a1a95bf4b1da2c4708" },
           { label: "📋 COPIAR WALLET TRC20", valor: "TD9E3wAtQpv3rzvAzHY6KUddxoJigPvaN2" }
@@ -192,6 +236,8 @@
       ZELLE: {
         titulo: "TRANSFERENCIA ZELLE (USD):",
         texto: "🇺🇸 <b>Teléfono Zelle:</b> +1 (346) 551-8796",
+        moneda: "USD (Zelle)",
+        decimales: 2,
         botones: [
           { label: "📋 COPIAR TELÉFONO ZELLE", valor: "+13465518796" }
         ]
@@ -199,6 +245,8 @@
       SALDO: {
         titulo: "TRANSFERENCIA DE SALDO MÓVIL:",
         texto: "📱 <b>Transferir saldo al:</b> 55180312",
+        moneda: "CUP (Saldo)",
+        decimales: 0,
         botones: [
           { label: "📋 COPIAR NÚMERO SALDO", valor: "55180312" }
         ]
@@ -210,6 +258,19 @@
     function renderMetodo(metodo) {
       document.getElementById('payTitle').innerText = cuentas[metodo].titulo;
       document.getElementById('payDetail').innerHTML = cuentas[metodo].texto;
+
+      const exactDiv = document.getElementById('exactAmount');
+      const montoInput = document.getElementById('monto');
+      if (usd > 0 && tasas[metodo] > 0) {
+        const calc = (usd * tasas[metodo]).toFixed(cuentas[metodo].decimales);
+        const textoMonto = calc + " " + cuentas[metodo].moneda;
+        exactDiv.innerText = "💰 Total exacto a transferir: " + textoMonto;
+        exactDiv.style.display = "block";
+        montoInput.value = textoMonto;
+      } else {
+        exactDiv.style.display = "none";
+      }
+
       const btnContainer = document.getElementById('copyButtons');
       btnContainer.innerHTML = "";
       cuentas[metodo].botones.forEach(b => {
@@ -253,27 +314,3 @@
       }
 
       if (!monto || !ref) {
-        errorDiv.innerText = "⚠️ Por favor completa el monto transferido y la referencia.";
-        errorDiv.style.display = 'block';
-        return;
-      }
-
-      errorDiv.style.display = 'none';
-      const infoTarjeta = metodoActual === "CUP" ? (" (" + cupFormateada + ")") : "";
-      const mensajeFinal =
-        "Método: " + metodoActual + infoTarjeta +
-        "\nID Melbet: " + id +
-        "\nMonto: " + monto +
-        "\nRef/Titular: " + ref;
-
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.sendData(mensajeFinal);
-        setTimeout(function() { window.Telegram.WebApp.close(); }, 150);
-      } else if (window.TelegramWebviewProxy) {
-        window.TelegramWebviewProxy.postEvent('web_app_data_send', JSON.stringify({ data: mensajeFinal }));
-        window.TelegramWebviewProxy.postEvent('web_app_close', '');
-      }
-    }
-  </script>
-</body>
-</html>
